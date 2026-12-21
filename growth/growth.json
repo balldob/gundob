@@ -82,11 +82,11 @@
       "tier": "rifle",
       "params_m": 85.3,
       "dataset": "everything",
-      "val_loss": 1.5738,
-      "steps": 4250,
+      "val_loss": 1.5558,
+      "steps": 4515,
       "date": "2026-12-21",
-      "status": "training",
-      "note": "Training nightly on the Surface, ~15 s a step"
+      "status": "done",
+      "note": "Night 2 done on the Surface (~15.8 s a step); more nights to come"
     }
   ],
   "dna": {
