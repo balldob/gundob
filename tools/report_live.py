@@ -69,6 +69,7 @@ class Reporter:
         self.last_sent = 0.0
         self.lock = threading.Lock()
         self.warned = False
+        self.sent_step = False
 
     def send(self, upd):
         body = json.dumps({**self.base, **upd}).encode()
@@ -88,7 +89,10 @@ class Reporter:
         with self.lock:
             self.pending.update(upd)
             now = time.time()
-            if force or "val" in upd or "status" in upd or now - self.last_sent >= STEP_EVERY:
+            first = "step" in upd and not self.sent_step  # show numbers on the site right away
+            if force or first or "val" in upd or "status" in upd or now - self.last_sent >= STEP_EVERY:
+                if "step" in self.pending:
+                    self.sent_step = True
                 data, self.pending = self.pending, {}
                 self.last_sent = now
             else:
