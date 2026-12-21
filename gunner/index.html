@@ -5,42 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gunner · a tiny AI built from scratch</title>
 <meta name="description" content="Chat with Gunner, a small language model built from scratch and evolved by its own code mutations. It runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e1013;--panel:#171a1f;--line:#2a2f37;--text:#e7e9ec;--dim:#8d95a0;--accent:#e0a63b;--me:#243040}
+/* gundob.com's retro theme: deep purple, amber, green, pixel fonts */
+:root{--bg:hsl(256 32% 9%);--card:hsl(254 35% 15%);--muted:hsl(257 33% 16.5%);--line:hsl(257 27% 33%);
+  --text:hsl(0 0% 96%);--dim:hsl(256 26% 75%);--primary:hsl(41 100% 50%);--accent:hsl(149 77% 56%);--on:hsl(0 0% 15%);
+  --pixel:"Press Start 2P",system-ui,sans-serif;--body:"VT323",ui-monospace,monospace}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
-a{color:var(--accent)}
-header{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
-h1{font-size:20px;margin:0;letter-spacing:.4px}
+body{margin:0;font:21px/1.35 var(--body);background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+a{color:var(--primary);text-decoration:none}a:hover{color:var(--accent)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.logo{font:12px var(--pixel);color:var(--primary)}
+.top nav{display:flex;gap:16px;font-size:20px}.top nav a{color:var(--dim)}.top nav a:hover{color:var(--primary)}
+header{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:var(--card);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+h1{font:16px/1.4 var(--pixel);margin:0;color:var(--primary)}
 h1 span{color:var(--accent)}
-.tag{color:var(--dim);font-size:14px}
+.tag{color:var(--dim);font-size:19px}
 .controls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-left:auto}
-select,button,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px}
-select{padding:5px 8px}
-label{color:var(--dim);font-size:14px;display:flex;align-items:center;gap:6px}
-input[type=range]{width:84px;accent-color:var(--accent)}
+select,button,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:.5rem}
+select{padding:2px 8px}
+label{color:var(--dim);font-size:19px;display:flex;align-items:center;gap:6px}
+label b{color:var(--text);font-weight:400;min-width:2ch}
+input[type=range]{width:84px;accent-color:var(--primary)}
 main{flex:1;overflow-y:auto}
 #log{max-width:820px;margin:0 auto;padding:22px 16px;display:flex;flex-direction:column;gap:12px}
-.msg{padding:10px 14px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:88%}
-.me{background:var(--me);align-self:flex-end}
-.gun{background:var(--panel);border:1px solid var(--line);align-self:flex-start;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:15px}
-.who{display:block;color:var(--accent);font:600 12px system-ui,sans-serif;margin-bottom:4px;letter-spacing:.6px}
-.intro{color:var(--dim);font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.intro b{color:var(--text)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:14px;color:var(--text)}
-.chip:hover{border-color:var(--accent)}
-form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--panel)}
+.msg{padding:10px 14px;border-radius:.5rem;white-space:pre-wrap;overflow-wrap:anywhere;max-width:88%}
+.me{background:var(--muted);border:1px solid var(--line);align-self:flex-end}
+.gun{background:var(--card);border:1px solid var(--line);align-self:flex-start}
+.who{display:block;color:var(--accent);font:9px var(--pixel);margin-bottom:8px;letter-spacing:.5px}
+.typing::after{content:"\2588";color:var(--accent);animation:blink 1s steps(1,end) infinite}
+@keyframes blink{50%{opacity:0}}
+.intro{color:var(--dim);background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:14px 16px}
+.intro b{color:var(--primary);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 12px;cursor:pointer;font-size:19px;color:var(--text)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+form{padding:12px 16px;border-top:1px solid var(--line);background:var(--card)}
 form>div{display:flex;gap:8px;max-width:820px;width:100%;margin:0 auto}
-textarea{flex:1;resize:none;padding:10px;height:48px}
-#go{padding:0 20px;cursor:pointer;background:var(--accent);color:#111;border:none;font-weight:700}
-#go.stop{background:#c0504d;color:#fff}
+textarea{flex:1;resize:none;padding:8px 10px;height:48px}
+textarea:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
+#go{padding:0 18px;cursor:pointer;background:var(--primary);color:var(--on);border:none;font:11px var(--pixel)}
+#go:hover{background:var(--accent)}
+#go.stop{background:hsl(0 72% 51%);color:#fff}
 #go:disabled{opacity:.5;cursor:wait}
-#status{color:var(--dim);font-size:13px;text-align:center;padding:6px 0 0}
+#status{color:var(--dim);font-size:18px;text-align:center;padding:6px 0}
 </style>
 </head>
 <body>
+<div class="top"><a class="logo" href="/">GUNDOB</a><nav><a href="/hacks">Hacks</a><a href="/games">Games</a><a href="/about">About</a><a href="/contact">Contact</a></nav></div>
 <header>
   <h1>Gunner <span>Chat</span></h1>
   <span class="tag" id="info">loading…</span>
@@ -144,13 +159,13 @@ async function send() {
   $("t").value = ""; $("intro")?.remove();
   bubble("me", text);
   const out = bubble("gun", mode === "continue" ? text : "");
-  busy = true; stopNow = false; $("go").textContent = "Stop"; $("go").className = "stop";
+  busy = true; stopNow = false; $("go").textContent = "Stop"; $("go").className = "stop"; out.classList.add("typing");
   const t0 = performance.now(); let before = out.textContent.length;
   try { await generate(mode === "ask" ? `Q: ${text.trim()}\nA:` : text, out, mode); }
   catch (e) { $("status").textContent = String(e); }
   const secs = (performance.now() - t0) / 1000, made = out.textContent.length - before;
   $("status").textContent = made > 0 ? `${made} characters in ${secs.toFixed(1)} s, all on your device` : "";
-  busy = false; $("go").textContent = "Fire"; $("go").className = "";
+  busy = false; $("go").textContent = "Fire"; $("go").className = ""; out.classList.remove("typing");
 }
 $("f").onsubmit = e => { e.preventDefault(); send(); };
 $("t").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
