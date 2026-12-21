@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blog · gundob</title>
+<meta name="description" content="The Snacks Vault blog: technology, coding and computer hacks.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:hsl(256 32% 9%);--card:hsl(254 35% 15%);--muted:hsl(257 33% 16.5%);--line:hsl(257 27% 33%);
+  --text:hsl(0 0% 96%);--dim:hsl(256 26% 75%);--primary:hsl(41 100% 50%);--accent:hsl(149 77% 56%);--on:hsl(0 0% 15%);
+  --pixel:"Press Start 2P",system-ui,sans-serif;--body:"VT323",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:22px/1.45 var(--body);background:var(--bg);color:var(--text)}
+a{color:var(--primary);text-decoration:none}a:hover{color:var(--accent)}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{max-width:1120px;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px}
+.logo{font:13px var(--pixel);color:var(--primary);display:flex;align-items:center;gap:10px}
+.logo i{width:13px;height:13px;background:var(--accent);box-shadow:4px 4px 0 var(--primary)}
+nav{display:flex;gap:18px;flex-wrap:wrap}nav a{color:var(--dim)}nav a:hover{color:var(--primary)}nav a.hot{color:var(--accent)}
+h1,h2,h3,h4{font-family:var(--pixel);font-weight:400;line-height:1.5;margin:0}
+h1{font-size:clamp(18px,3vw,26px);color:var(--primary)}
+main{padding:44px 0 60px}
+.lead{color:var(--dim);margin:12px 0 30px}
+.list{display:flex;flex-direction:column;gap:16px}
+.post{display:block;background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:20px 22px;color:var(--text);transition:transform .15s,border-color .15s}
+.post:hover{transform:translate(-2px,-2px);border-color:var(--primary);box-shadow:4px 4px 0 var(--line);color:var(--text)}
+.post h2{font-size:13px;color:var(--primary);margin:8px 0 10px}
+.date{font:9px var(--pixel);color:var(--accent)}
+.post p{color:var(--dim);margin:0}
+.empty{color:var(--dim);border:2px dashed var(--line);border-radius:.75rem;padding:30px;text-align:center}
+article h1{margin:14px 0 26px}
+.body h2{font-size:15px;color:var(--primary);margin:30px 0 12px}
+.body h3,.body h4{font-size:12px;color:var(--accent);margin:24px 0 10px}
+.body p,.body ul,.body blockquote,.body pre{margin:0 0 18px}
+.body code{font-family:var(--body);background:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--accent)}
+.body pre{background:hsl(150 60% 6%);border:1px solid var(--line);border-radius:.6rem;padding:14px 16px;overflow-x:auto}
+.body pre code{background:none;border:0;padding:0;font-size:20px}
+.body blockquote{border-left:4px solid var(--primary);padding:4px 16px;color:var(--dim);background:var(--card)}
+.back{display:inline-block;margin-top:30px}
+footer{border-top:1px solid var(--line);padding:26px 0;color:var(--dim);font-size:19px}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="logo" href="/"><i></i>GUNDOB</a>
+  <nav><a href="/blog/">Blog</a><a href="/#vault">The Vault</a><a href="/growth/">Growth</a><a class="hot" href="/gunner/">Gunner AI</a></nav>
+</div></div>
+<main><div class="wrap" id="view"><p class="lead">Loading…</p></div></main>
+<footer><div class="wrap">&copy; 2026 The Snacks Vault</div></footer>
+<script src="md.js"></script>
+<script>
+const view = document.getElementById("view"), esc = gundobEsc;
+const day = iso => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+async function show() {
+  const slug = new URLSearchParams(location.search).get("p");
+  try {
+    if (slug) {
+      const r = await fetch("/api/posts/" + encodeURIComponent(slug));
+      if (!r.ok) throw new Error("That post doesn't exist (any more).");
+      const p = await r.json();
+      document.title = p.title + " · gundob";
+      view.innerHTML = `<article><span class="date">${day(p.date)}</span><h1>${esc(p.title)}</h1><div class="body">${gundobMd(p.body)}</div></article><a class="back" href="/blog/">&larr; All posts</a>`;
+    } else {
+      const posts = await (await fetch("/api/posts")).json();
+      view.innerHTML = `<h1>The Snacks Vault</h1><p class="lead">Technology, coding and computer hacks. Straight to the point.</p>` +
+        (posts.length ? `<div class="list">${posts.map(p => `<a class="post" href="?p=${encodeURIComponent(p.slug)}"><span class="date">${day(p.date)}</span><h2>${esc(p.title)}</h2><p>${esc(p.excerpt)}${p.excerpt.length >= 180 ? "…" : ""}</p></a>`).join("")}</div>`
+          : `<div class="empty">No posts yet. The first hack is on its way.</div>`);
+    }
+  } catch (e) {
+    view.innerHTML = `<p class="lead">${esc(e.message)}</p><a href="/blog/">&larr; All posts</a>`;
+  }
+}
+show();
+</script>
+</body>
+</html>

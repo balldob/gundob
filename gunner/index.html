@@ -52,10 +52,32 @@ textarea:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
 #go.stop{background:hsl(0 72% 51%);color:#fff}
 #go:disabled{opacity:.5;cursor:wait}
 #status{color:var(--dim);font-size:18px;text-align:center;padding:6px 0}
+/* secret post editor */
+#ed{position:fixed;inset:0;z-index:20;background:hsl(256 32% 5% / .85);display:none;align-items:center;justify-content:center;padding:16px}
+#ed.open{display:flex}
+.edbox{width:min(860px,100%);max-height:100%;overflow:auto;background:var(--card);border:1px solid var(--accent);border-radius:.9rem;padding:22px;box-shadow:6px 6px 0 var(--line)}
+.edhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.edhead h2{font:13px var(--pixel);color:var(--accent);margin:0}
+.edbox input,.edbox textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:.5rem;padding:8px 10px;margin-bottom:10px}
+.edbox input:focus,.edbox textarea:focus{outline:2px solid var(--primary);outline-offset:1px}
+.edbox textarea{min-height:260px;resize:vertical}
+.edbtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pbtn{font:10px var(--pixel);padding:11px 14px;border-radius:.45rem;border:2px solid var(--primary);background:var(--primary);color:var(--on);cursor:pointer}
+.pbtn.ghost{background:transparent;color:var(--primary)}.pbtn.red{border-color:hsl(0 72% 60%);color:hsl(0 72% 70%);background:transparent}
+.pbtn:hover{filter:brightness(1.15)}
+#edmsg{color:var(--dim);font-size:19px}
+#edprev{display:none;background:var(--bg);border:1px solid var(--line);border-radius:.5rem;padding:12px 16px;margin-bottom:10px;min-height:120px}
+#edprev code{color:var(--accent)}#edprev pre{white-space:pre-wrap}
+.mine{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.mine h3{font:9px var(--pixel);color:var(--dim);margin:0 0 10px}
+.mine div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid hsl(257 27% 22%)}
+.mine button{font:inherit;background:none;border:0;cursor:pointer;color:var(--primary)}
+.mine button.del{color:hsl(0 72% 70%)}
+.hint{color:var(--dim);font-size:17px;margin:-4px 0 12px}
 </style>
 </head>
 <body>
-<div class="top"><a class="logo" href="/">GUNDOB</a><nav><a href="/#hacks">Hacks</a><a href="/#vault">The Vault</a><a href="/#about">About</a><a href="/#contact">Contact</a><a href="/growth/">Growth</a></nav></div>
+<div class="top"><a class="logo" href="/">GUNDOB</a><nav><a href="/blog/">Blog</a><a href="/#vault">The Vault</a><a href="/#about">About</a><a href="/#contact">Contact</a><a href="/growth/">Growth</a></nav></div>
 <header>
   <h1>Gunner <span>Chat</span></h1>
   <span class="tag" id="info">loading…</span>
@@ -71,13 +93,23 @@ textarea:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
   <div class="intro" id="intro">
     <b>Gunner</b> is a tiny language model (a few million parameters) built from scratch, one character at a time.
     Its design was improved by <b>evolution</b>: its own code mutated, and only the changes that learned better survived.
-    It runs entirely <b>in your browser</b>, so nothing you type leaves your device.
+    It runs entirely <b>in your browser</b>, and your messages aren't saved anywhere.
     <br><br>It learned from old science books, novels, Shakespeare, Python code and maths problems. It writes things that <i>look</i> right but don't make sense yet. Give it the start of a sentence:
     <div class="chips" id="chips"></div>
   </div>
 </div></main>
 <form id="f"><div><textarea id="t" placeholder="Start a sentence… (Enter to send, Shift+Enter for a new line)" disabled></textarea><button id="go" disabled>Fire</button></div></form>
 <div id="status"></div>
+<div id="ed" role="dialog" aria-label="Write a post"><div class="edbox">
+  <div class="edhead"><h2>&gt; WRITE A POST</h2><div class="edbtns"><button class="pbtn ghost" type="button" id="edlock">Lock</button><button class="pbtn ghost" type="button" id="edclose">Close</button></div></div>
+  <input id="edtitle" placeholder="Title" maxlength="140">
+  <textarea id="edbody" placeholder="Write your hack here…"></textarea>
+  <div id="edprev"></div>
+  <p class="hint"># Heading · **bold** · *italic* · `code` · ```code block``` · - list · &gt; quote · [link](https://…)</p>
+  <div class="edbtns"><button class="pbtn" type="button" id="edpub">Publish</button><button class="pbtn ghost" type="button" id="edpv">Preview</button><button class="pbtn ghost" type="button" id="ednew">New</button><span id="edmsg"></span></div>
+  <div class="mine"><h3>YOUR POSTS</h3><div id="edlist" style="display:block;border:0"></div></div>
+</div></div>
+<script src="/blog/md.js"></script>
 
 <script src="ort/ort.wasm.min.js"></script>
 <script>
@@ -156,6 +188,7 @@ async function send() {
   if (busy) { stopNow = true; return; }
   const text = $("t").value; const mode = $("mode").value;
   if (!text.trim() && mode === "ask") return;
+  if (await tryUnlock(text)) { $("t").value = ""; return; }
   $("t").value = ""; $("intro")?.remove();
   bubble("me", text);
   const out = bubble("gun", mode === "continue" ? text : "");
@@ -169,6 +202,67 @@ async function send() {
 }
 $("f").onsubmit = e => { e.preventDefault(); send(); };
 $("t").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+// ---- Secret post editor: typing the admin password unlocks it. ----
+// Only single words are checked, and only by the site's server, which never
+// sends the password back; nothing is stored unless it matches.
+let token = sessionStorage.getItem("gundobToken"), editing = null;
+async function tryUnlock(text) {
+  const w = text.trim();
+  if (!/^\S{4,64}$/.test(w)) return false;
+  try {
+    const r = await fetch("/api/unlock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: w }) });
+    if (!r.ok) return false;
+    const d = await r.json(); if (!d.ok) return false;
+    token = d.token; sessionStorage.setItem("gundobToken", token);
+    openEditor(); return true;
+  } catch { return false; }
+}
+const api = (path, opt = {}) => fetch(path, { ...opt, headers: { "content-type": "application/json", authorization: "Bearer " + token, ...(opt.headers || {}) } });
+function edMsg(t) { $("edmsg").textContent = t; }
+function newPost() { editing = null; $("edtitle").value = ""; $("edbody").value = ""; edMsg(""); $("edtitle").focus(); }
+async function loadMine() {
+  const posts = await (await fetch("/api/posts", { cache: "no-store" })).json();
+  const box = $("edlist"); box.innerHTML = posts.length ? "" : '<span style="color:var(--dim)">No posts yet.</span>';
+  for (const p of posts) {
+    const row = document.createElement("div");
+    const a = document.createElement("a"); a.href = "/blog/?p=" + p.slug; a.target = "_blank"; a.textContent = p.title;
+    const btns = document.createElement("span");
+    const e = document.createElement("button"); e.textContent = "edit"; e.onclick = () => editPost(p.slug);
+    const d = document.createElement("button"); d.textContent = "delete"; d.className = "del"; d.onclick = () => delPost(p.slug, p.title);
+    btns.append(e, " ", d); row.append(a, btns); box.appendChild(row);
+  }
+}
+async function editPost(slug) {
+  const p = await (await fetch("/api/posts/" + slug, { cache: "no-store" })).json();
+  editing = slug; $("edtitle").value = p.title; $("edbody").value = p.body; edMsg("Editing “" + p.title + "”");
+}
+async function delPost(slug, title) {
+  if (!confirm("Delete “" + title + "”? This can't be undone.")) return;
+  const r = await api("/api/posts/" + slug, { method: "DELETE" });
+  if (r.status === 401) return relock();
+  if (editing === slug) newPost();
+  edMsg("Deleted."); loadMine();
+}
+async function publish() {
+  edMsg("Publishing…");
+  const r = await api("/api/posts", { method: "POST", body: JSON.stringify({ title: $("edtitle").value, body: $("edbody").value, slug: editing }) });
+  if (r.status === 401) return relock();
+  const d = await r.json();
+  if (!r.ok) return edMsg(d.error || "Couldn't publish.");
+  editing = d.slug; edMsg(""); $("edmsg").innerHTML = 'Published: <a href="/blog/?p=' + d.slug + '" target="_blank">view post</a>';
+  loadMine();
+}
+function relock() { token = null; sessionStorage.removeItem("gundobToken"); $("ed").classList.remove("open"); bubble("gun", "Locked. Type the password again to write."); }
+function openEditor() { $("ed").classList.add("open"); loadMine(); if (!editing) $("edtitle").focus(); }
+$("edpub").onclick = publish; $("ednew").onclick = newPost;
+$("edclose").onclick = () => $("ed").classList.remove("open");
+$("edlock").onclick = relock;
+$("edpv").onclick = () => {
+  const pv = $("edprev"), on = pv.style.display !== "block";
+  pv.style.display = on ? "block" : "none"; $("edbody").style.display = on ? "none" : "block";
+  $("edpv").textContent = on ? "Edit" : "Preview";
+  if (on) pv.innerHTML = gundobMd($("edbody").value);
+};
 init();
 </script>
 </body>

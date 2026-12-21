@@ -83,14 +83,14 @@ footer small{display:block;margin-top:30px;color:var(--dim);grid-column:1/-1;bor
 
 <div class="top"><div class="wrap">
   <a class="logo" href="#"><i></i>GUNDOB</a>
-  <nav><a href="#hacks">Hacks</a><a href="#vault">The Vault</a><a href="#about">About</a><a href="#contact">Contact</a><a href="/growth/">Growth</a><a class="hot" href="/gunner/">Gunner AI</a></nav>
+  <nav><a href="/blog/">Blog</a><a href="#vault">The Vault</a><a href="#about">About</a><a href="#contact">Contact</a><a href="/growth/">Growth</a><a class="hot" href="/gunner/">Gunner AI</a></nav>
 </div></div>
 
 <section class="hero"><div class="wrap">
   <div>
     <h1>Tech hacks, <span>code tricks</span> and games.</h1>
     <p class="lead">The Snacks Vault is a blog of technology, coding and computer hacks, plus a games section. Straight to the point.</p>
-    <div class="btns"><a class="btn" href="#hacks">Browse hacks</a><a class="btn ghost" href="#vault">Play games</a></div>
+    <div class="btns"><a class="btn" href="/blog/">Read the blog</a><a class="btn ghost" href="#vault">Play games</a></div>
   </div>
   <div class="crt" aria-label="Retro CRT monitor">
     <div class="mon"><div class="screen">
@@ -106,9 +106,10 @@ footer small{display:block;margin-top:30px;color:var(--dim);grid-column:1/-1;bor
 
 <section id="hacks"><div class="wrap">
   <div class="head">
-    <div><h2>Hacks</h2><p class="dim">Technology, coding and computer hacks, written up step by step.</p></div>
+    <div><h2>Latest hacks</h2><p class="dim">Technology, coding and computer hacks, written up step by step.</p></div>
+    <a class="btn ghost" href="/blog/">All posts</a>
   </div>
-  <div class="grid3">
+  <div class="grid3" id="latest">
     <a class="card" href="#hacks"><span class="num">01</span><h3>Tech</h3><p class="dim">Hardware, devices and setups.</p><span class="go">Browse &rarr;</span></a>
     <a class="card" href="#hacks"><span class="num">02</span><h3>Coding</h3><p class="dim">Scripts, snippets and workflows.</p><span class="go">Browse &rarr;</span></a>
     <a class="card" href="#hacks"><span class="num">03</span><h3>Computer</h3><p class="dim">System tweaks and tools.</p><span class="go">Browse &rarr;</span></a>
@@ -170,5 +171,14 @@ footer small{display:block;margin-top:30px;color:var(--dim);grid-column:1/-1;bor
   <small>&copy; 2026 The Snacks Vault</small>
 </div></footer>
 
+<script>
+// Show the three newest blog posts in the Hacks section (keeps the placeholders if there are none).
+fetch("/api/posts").then(r => r.ok ? r.json() : []).then(posts => {
+  if (!posts.length) return;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  document.getElementById("latest").innerHTML = posts.slice(0, 3).map((p, i) =>
+    `<a class="card" href="/blog/?p=${encodeURIComponent(p.slug)}"><span class="num">${String(i + 1).padStart(2, "0")}</span><h3>${esc(p.title)}</h3><p class="dim">${esc(p.excerpt.slice(0, 110))}${p.excerpt.length > 110 ? "…" : ""}</p><span class="go">Read &rarr;</span></a>`).join("");
+}).catch(() => {});
+</script>
 </body>
 </html>

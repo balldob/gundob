@@ -1,10 +1,17 @@
-// Deploys this repo's static files (homepage, /gunner/, /growth/) as a Cloudflare Worker.
+// gundob.com: static site + a small blog API (worker.js) with posts in KV.
+// Secret needed (set in the dashboard, never in this file): ADMIN_PASSWORD.
 {
   "name": "gundob",
+  "main": "worker.js",
   "compatibility_date": "2026-06-01",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    { "binding": "POSTS", "id": "9c5d3d9f0b3448d89627b75f9554f1ca" }
+  ]
 }
