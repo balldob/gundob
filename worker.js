@@ -9,6 +9,8 @@
 //   GET    /api/posts/:slug                         -> {slug,title,body,date,updated}
 //   POST   /api/posts          {title,body,slug?}   (Bearer token) create or update
 //   DELETE /api/posts/:slug                         (Bearer token)
+//   POST   /api/live           {run,step,loss,val,...} (Bearer LIVE_KEY secret) training progress
+//   GET    /api/live                                -> {runs:[...]} newest first
 
 const TOKEN_HOURS = 12;
 const MAX_FAILS = 8;          // wrong passwords per IP per 15 minutes
@@ -52,10 +54,50 @@ async function getIndex(env) {
   return (await env.POSTS.get("index", "json")) || [];
 }
 
+
+const LIVE_POINTS = 120;   // loss points kept per run for the chart
+
+async function liveApi(req, env, path) {
+  if (path === "/api/live" && req.method === "GET") {
+    const runs = (await env.POSTS.get("live", "json")) || {};
+    const list = Object.values(runs).sort((a, b) => b.seen.localeCompare(a.seen));
+    return json({ now: new Date().toISOString(), runs: list });
+  }
+  if (path === "/api/live" && req.method === "POST") {
+    const key = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
+    if (!env.LIVE_KEY || !key || !(await same(key, env.LIVE_KEY))) return json({ error: "Bad key" }, 401);
+    const b = await req.json().catch(() => ({}));
+    const id = String(b.run || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+    if (!id) return json({ error: "run is required" }, 400);
+    const num = v => (typeof v === "number" && isFinite(v) ? v : undefined);
+    const runs = (await env.POSTS.get("live", "json")) || {};
+    const r = runs[id] || { run: id, points: [], vals: [], started: new Date().toISOString() };
+    for (const k of ["name", "dataset", "device"]) if (typeof b[k] === "string") r[k] = b[k].slice(0, 60);
+    for (const k of ["params_m", "step", "loss", "s_per_step", "minutes", "eta_min"]) if (num(b[k]) !== undefined) r[k] = num(b[k]);
+    if (["training", "done", "stopped"].includes(b.status)) r.status = b.status;
+    if (num(b.loss) !== undefined && num(b.step) !== undefined) r.points = [...r.points, [b.step, +b.loss.toFixed(4)]].slice(-LIVE_POINTS);
+    if (num(b.val) !== undefined && num(b.step) !== undefined) {
+      r.val = num(b.val);
+      r.vals = [...r.vals.filter(v => v[0] !== b.step), [b.step, +b.val.toFixed(4)]].slice(-LIVE_POINTS);
+      r.best = Math.min(r.best ?? Infinity, r.val);
+    }
+    if (num(b.best) !== undefined) r.best = Math.min(r.best ?? Infinity, b.best);
+    r.seen = new Date().toISOString();
+    runs[id] = r;
+    // keep only the 6 most recent runs
+    const keep = Object.values(runs).sort((a, c) => c.seen.localeCompare(a.seen)).slice(0, 6);
+    await env.POSTS.put("live", JSON.stringify(Object.fromEntries(keep.map(x => [x.run, x]))));
+    return json({ ok: true });
+  }
+  return null;
+}
+
 async function api(req, env, url) {
   if (!env.POSTS) return json({ error: "Post storage is not connected." }, 503);
   const path = url.pathname.replace(/\/+$/, "");
   const ip = req.headers.get("cf-connecting-ip") || "unknown";
+  const liveRes = await liveApi(req, env, path);
+  if (liveRes) return liveRes;
 
   if (path === "/api/unlock" && req.method === "POST") {
     if (!env.ADMIN_PASSWORD) return json({ error: "ADMIN_PASSWORD secret is not set." }, 503);

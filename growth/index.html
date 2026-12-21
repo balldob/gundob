@@ -86,6 +86,23 @@ td{padding:7px 6px;border-bottom:1px solid hsl(257 27% 22%)}td.n{text-align:righ
 #tip{position:fixed;pointer-events:none;z-index:9;background:var(--bg);border:1px solid var(--primary);border-radius:.4rem;padding:8px 12px;font-size:19px;max-width:300px;opacity:0;transition:opacity .1s;box-shadow:4px 4px 0 var(--line)}
 #tip b{color:var(--primary);font-weight:400}
 footer{padding:30px 0;color:var(--dim);font-size:19px}
+/* live runs */
+#livesec{display:none}
+.lives{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px}
+.run{background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:20px}
+.run.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),4px 4px 0 var(--line)}
+.run .rh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.run .rh b{font:11px var(--pixel);color:var(--primary);font-weight:400}
+.pill{font:8px var(--pixel);padding:4px 7px;border-radius:3px;display:inline-flex;align-items:center;gap:6px}
+.pill.on{background:var(--accent);color:var(--on)}.pill.on i{width:7px;height:7px;background:var(--on);animation:blink 1s steps(1,end) infinite}
+.pill.off{border:1px solid var(--line);color:var(--dim)}.pill.done{border:1px solid var(--primary);color:var(--primary)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:.4rem;padding:6px 8px}
+.kv span{display:block;font:7px var(--pixel);color:var(--dim);margin-bottom:6px}
+.kv strong{font-weight:400;font-size:22px}
+.kv strong.g{color:var(--accent)}
+.spark{width:100%;height:110px;display:block}
+.run .sub{color:var(--dim);font-size:18px}
 #err{color:var(--primary);margin-top:10px}
 @media (max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.multi,.dna{grid-template-columns:1fr}}
 @media (max-width:520px){.tiles{grid-template-columns:1fr}.top nav a:not(.hot){display:none}
@@ -105,6 +122,12 @@ footer{padding:30px 0;color:var(--dim);font-size:19px}
   <div id="err"></div>
   <div class="tiles" id="tiles"></div>
 </div></header>
+
+<section id="livesec"><div class="wrap">
+  <h2>Training right now</h2>
+  <p class="dim">Straight from the training computers. Updates every few minutes while a run is going.</p>
+  <div class="lives" id="lives"></div>
+</div></section>
 
 <section><div class="wrap">
   <h2>Size ladder</h2>
@@ -167,8 +190,23 @@ function tipFor(m, ds) {
 }
 function barCls(m) { return m.status === "training" ? "bar tr" : m.evolved ? "bar ev" : "bar"; }
 
+let liveRuns = [], liveNow = Date.now(), lastData = null;
+const STALE_MIN = 20;
+const isOn = r => r.status === "training" && (liveNow - Date.parse(r.seen)) / 60000 < STALE_MIN;
+
 function render(d) {
-  const ms = d.models || [], ds = d.datasets || {}, site = d.on_site;
+  lastData = d;
+  const ds = d.datasets || {}, site = d.on_site;
+  // Live runs override the logged numbers for the model with the same id.
+  const ms = (d.models || []).map(m => {
+    const r = liveRuns.find(x => x.run === m.id);
+    if (!r) return m;
+    const o = { ...m };
+    if (r.best != null && (m.val_loss == null || r.best <= m.val_loss || m.status === "training")) o.val_loss = r.best;
+    if (r.step != null && r.step >= (m.steps || 0)) o.steps = r.step;
+    o.status = isOn(r) ? "training" : (r.status === "done" ? "done" : m.status);
+    return o;
+  });
   $("upd").textContent = `Log updated ${d.updated} · ${ms.length} models · checks for news every 5 minutes`;
 
   // tiles
@@ -234,6 +272,45 @@ async function load() {
   } catch (e) { $("err").textContent = "Couldn't load growth.json: " + e.message; }
 }
 load(); setInterval(load, 5 * 60 * 1000);
+function ago(iso) {
+  const m = Math.round((liveNow - Date.parse(iso)) / 60000);
+  return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
+}
+function spark(r) {
+  const pts = r.points || [], vals = r.vals || [];
+  const all = [...pts, ...vals];
+  if (all.length < 2) return '<p class="sub">The loss chart appears after a few updates.</p>';
+  const W = 480, H = 110, P = 6;
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = x => P + (x - x0) / Math.max(1, x1 - x0) * (W - 2 * P), Y = y => P + (1 - (y - y0) / Math.max(1e-6, y1 - y0)) * (H - 2 * P);
+  const line = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+  const dots = vals.map(v => `<circle cx="${X(v[0]).toFixed(1)}" cy="${Y(v[1]).toFixed(1)}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2"><title>val ${v[1]} at step ${v[0]}</title></circle>`).join("");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Loss over steps"><path d="${line}" fill="none" stroke="var(--primary)" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg>
+    <div class="legend" style="margin-top:6px"><span><i style="background:var(--primary);height:3px"></i>Training loss</span><span><i style="background:var(--accent);border-radius:50%"></i>Validation (step ${x0}–${x1})</span></div>`;
+}
+function renderLive() {
+  $("livesec").style.display = liveRuns.length ? "block" : "none";
+  $("lives").innerHTML = liveRuns.map(r => {
+    const on = isOn(r);
+    const pill = on ? '<span class="pill on"><i></i>LIVE</span>' : r.status === "done" ? '<span class="pill done">DONE</span>' : '<span class="pill off">QUIET</span>';
+    return `<div class="run ${on ? "on" : ""}"><div class="rh"><b>${esc(r.name || r.run)}</b>${pill}</div>
+      <div class="sub">${[r.params_m ? fmtP(r.params_m) + " params" : "", r.device ? "on " + esc(r.device) : "", "updated " + ago(r.seen)].filter(Boolean).join(" · ")}</div>
+      <div class="kv"><div><span>STEP</span><strong>${fmtN(r.step)}</strong></div><div><span>LOSS</span><strong>${r.loss != null ? r.loss.toFixed(3) : "–"}</strong></div><div><span>BEST VAL</span><strong class="g">${r.best != null ? r.best.toFixed(4) : "–"}</strong></div></div>
+      ${spark(r)}
+      <div class="sub" style="margin-top:8px">${r.s_per_step ? r.s_per_step.toFixed(1) + " s a step" : ""}${r.minutes ? " · running " + (r.minutes >= 60 ? (r.minutes / 60).toFixed(1) + " h" : Math.round(r.minutes) + " min") : ""}</div></div>`;
+  }).join("");
+}
+async function loadLive() {
+  try {
+    const r = await fetch("/api/live", { cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json();
+    liveRuns = d.runs || []; liveNow = Date.parse(d.now) || Date.now();
+    renderLive(); if (lastData) render(lastData);
+  } catch {}
+}
+loadLive(); setInterval(loadLive, 30 * 1000);
 </script>
 </body>
 </html>
