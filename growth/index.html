@@ -85,6 +85,17 @@ td{padding:7px 6px;border-bottom:1px solid hsl(257 27% 22%)}td.n{text-align:righ
 .scroll{overflow-x:auto}
 #tip{position:fixed;pointer-events:none;z-index:9;background:var(--bg);border:1px solid var(--primary);border-radius:.4rem;padding:8px 12px;font-size:19px;max-width:300px;opacity:0;transition:opacity .1s;box-shadow:4px 4px 0 var(--line)}
 #tip b{color:var(--primary);font-weight:400}
+/* line charts */
+.curves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(480px,100%),1fr));gap:16px;margin-top:22px}
+.curves .panel{margin:0}
+.curves h3{margin-bottom:12px}
+.lc{width:100%;height:auto;display:block;overflow:visible;max-width:720px;margin:0 auto}
+.run .lc{max-width:560px}
+.lc text{font-family:var(--body);font-size:17px;fill:var(--dim)}
+.lc .grid{stroke:hsl(257 27% 24%);stroke-width:1}
+.lc .hit{fill:transparent;cursor:default}
+.lc .hit:hover+circle,.lc circle.pt:hover{stroke:var(--text)}
+.lc .lbl{font-size:16px}
 footer{padding:30px 0;color:var(--dim);font-size:19px}
 /* live runs */
 #livesec{display:none}
@@ -141,6 +152,12 @@ footer{padding:30px 0;color:var(--dim);font-size:19px}
   <h2>Validation loss</h2>
   <p class="dim">Lower is better. Each model was tested on its own dataset, so only compare bars inside the same box.</p>
   <div class="multi" id="losses"></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Learning curves</h2>
+  <p class="dim">Validation loss as each model trained. Lower is better; dots are saved checkpoints. Hover a dot for details.</p>
+  <div class="curves" id="curves"></div>
 </div></section>
 
 <section><div class="wrap">
@@ -257,6 +274,8 @@ function render(d) {
   $("caught").textContent = `${sum("caught")}/${sum("cheaters")}`;
   $("caughtp").textContent = sum("caught") === sum("cheaters") ? "Every cheater was caught by the honesty test." : "Some cheaters slipped through.";
 
+  renderCurves(ms, ds);
+
   // table
   $("tbl").innerHTML = `<tr><th>Model</th><th>Date</th><th class="n">Params</th><th>Dataset</th><th class="n">Steps</th><th class="n">Val loss</th><th>Status</th></tr>` +
     ms.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.date)}</td><td class="n">${fmtP(m.params_m)}</td><td>${esc(ds[m.dataset] || m.dataset)}</td><td class="n">${fmtN(m.steps)}</td><td class="n">${m.val_loss ?? "–"}</td><td>${esc(m.status)}${m.evolved ? ", evolved" : ""}</td></tr>`).join("");
@@ -289,6 +308,56 @@ function spark(r) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Loss over steps"><path d="${line}" fill="none" stroke="var(--primary)" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg>
     <div class="legend" style="margin-top:6px"><span><i style="background:var(--primary);height:3px"></i>Training loss</span><span><i style="background:var(--accent);border-radius:50%"></i>Validation (step ${x0}–${x1})</span></div>`;
 }
+
+const SERIES = ["#ffae00", "#38e58c", "#ff7ac6", "#6cc7ff"];
+// series: [{name, color, pts:[[x,y]...], dashed}]  -> responsive SVG with axes and hover dots
+function lineChart(series, { W = 520, H = 230, xLabel = "step", yLabel = "loss", fmtY = v => v.toFixed(2) } = {}) {
+  const all = series.flatMap(s => s.pts);
+  if (!all.length) return "";
+  const L = 46, R = 92, T = 26, B = 34;
+  let x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0]));
+  let y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+  if (x1 === x0) { x0 = Math.max(0, x0 - 500); x1 += 500; }
+  const pad = (y1 - y0 || 0.2) * 0.12; y0 -= pad; y1 += pad;
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  const nice = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const m = [1, 2, 5, 10].find(k => (b - a) / (st * k) <= n) * st; const out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9; v += m) out.push(+v.toFixed(6)); return out; };
+  let g = "";
+  for (const v of nice(y0, y1, 4)) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 5}" text-anchor="end">${fmtY(v)}</text>`;
+  for (const v of nice(x0, x1, 5)) g += `<text x="${X(v)}" y="${H - B + 22}" text-anchor="middle">${v >= 1000 ? (v / 1000) + "k" : v}</text>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/>`;
+  g += `<text x="${W - R}" y="${H - 2}" text-anchor="end">${xLabel}</text><text x="4" y="14" text-anchor="start">${yLabel}</text>`;
+  // end labels, nudged apart so they don't collide
+  const ends = series.filter(s => s.pts.length).map(s => ({ s, y: Y(s.pts[s.pts.length - 1][1]), x: X(s.pts[s.pts.length - 1][0]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 18) ends[i].y = ends[i - 1].y + 18;
+  let lines = "", dots = "", labels = "";
+  for (const s of series) {
+    const d = s.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+    if (s.pts.length > 1) lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dashed ? 'stroke-dasharray="6 5"' : ""} stroke-linejoin="round"/>`;
+    for (const p of s.pts) {
+      const tip = esc(`<b>${esc(s.name)}</b><br>${yLabel} ${p[1]} at ${xLabel} ${fmtN(p[0])}`);
+      dots += `<circle class="hit" cx="${X(p[0])}" cy="${Y(p[1])}" r="11" data-tip="${tip}"/><circle class="pt" cx="${X(p[0])}" cy="${Y(p[1])}" r="${s.small ? 2.5 : 4.5}" fill="${s.color}" stroke="var(--card)" stroke-width="2" pointer-events="none"/>`;
+    }
+  }
+  for (const e of ends) labels += `<text class="lbl" x="${e.x + 9}" y="${e.y + 5}" style="fill:var(--text)">${esc(e.s.name)}</text>`;
+  return `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map(s => s.name).join(", "))}: ${yLabel} by ${xLabel}">${g}${lines}${dots}${labels}</svg>`;
+}
+
+function renderCurves(ms, ds) {
+  const groups = [...new Set(ms.map(m => m.dataset))];
+  $("curves").innerHTML = groups.map(gid => {
+    const gm = ms.filter(m => m.dataset === gid && (m.history || []).length);
+    if (!gm.length) return "";
+    const series = gm.map((m, i) => {
+      let pts = [...(m.history || [])];
+      const r = liveRuns.find(x => x.run === m.id);
+      if (r) for (const v of r.vals || []) if (!pts.some(p => p[0] === v[0])) pts.push(v);
+      pts.sort((a, b) => a[0] - b[0]);
+      return { name: m.name, color: SERIES[i % SERIES.length], pts, dashed: m.status === "training" };
+    });
+    return `<div class="panel"><h3>${esc((ds[gid] || gid).toUpperCase())}</h3>${lineChart(series)}</div>`;
+  }).join("");
+}
+
 function renderLive() {
   $("livesec").style.display = liveRuns.length ? "block" : "none";
   $("lives").innerHTML = liveRuns.map(r => {
@@ -297,7 +366,9 @@ function renderLive() {
     return `<div class="run ${on ? "on" : ""}"><div class="rh"><b>${esc(r.name || r.run)}</b>${pill}</div>
       <div class="sub">${[r.params_m ? fmtP(r.params_m) + " params" : "", r.device ? "on " + esc(r.device) : "", "updated " + ago(r.seen)].filter(Boolean).join(" · ")}</div>
       <div class="kv"><div><span>STEP</span><strong>${fmtN(r.step)}</strong></div><div><span>LOSS</span><strong>${r.loss != null ? r.loss.toFixed(3) : "–"}</strong></div><div><span>BEST VAL</span><strong class="g">${r.best != null ? r.best.toFixed(4) : "–"}</strong></div></div>
-      ${spark(r)}
+      ${(r.points || []).length + (r.vals || []).length > 1 ? lineChart([
+        { name: "train", color: "#ffae00", pts: r.points || [], small: true },
+        { name: "val", color: "#38e58c", pts: r.vals || [] }], { W: 440, H: 200 }) : '<p class="sub">The loss chart appears after a few updates.</p>'}
       <div class="sub" style="margin-top:8px">${r.s_per_step ? r.s_per_step.toFixed(1) + " s a step" : ""}${r.minutes ? " · running " + (r.minutes >= 60 ? (r.minutes / 60).toFixed(1) + " h" : Math.round(r.minutes) + " min") : ""}</div></div>`;
   }).join("");
 }

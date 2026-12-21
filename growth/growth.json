@@ -12,7 +12,17 @@
       "steps": 2000,
       "date": "2026-12-20",
       "status": "done",
-      "note": "First from-scratch run on CPU"
+      "note": "First from-scratch run on CPU",
+      "history": [
+        [
+          0,
+          4.23
+        ],
+        [
+          2000,
+          1.64
+        ]
+      ]
     },
     {
       "id": "evolved-v1",
@@ -37,7 +47,17 @@
       "steps": 4000,
       "date": "2026-12-20",
       "status": "done",
-      "note": "8 science books"
+      "note": "8 science books",
+      "history": [
+        [
+          0,
+          4.46
+        ],
+        [
+          4000,
+          1.41
+        ]
+      ]
     },
     {
       "id": "stem-grown",
@@ -49,7 +69,17 @@
       "steps": 951,
       "date": "2026-12-20",
       "status": "done",
-      "note": "Grown to 24M; undertrained after 1.8 h"
+      "note": "Grown to 24M; undertrained after 1.8 h",
+      "history": [
+        [
+          0,
+          2.54
+        ],
+        [
+          951,
+          1.47
+        ]
+      ]
     },
     {
       "id": "bullet",
@@ -61,7 +91,13 @@
       "steps": 4033,
       "date": "2026-12-20",
       "status": "done",
-      "note": "4 h on the Dell, all datasets"
+      "note": "4 h on the Dell, all datasets",
+      "history": [
+        [
+          4033,
+          1.264
+        ]
+      ]
     },
     {
       "id": "bullet-evolved",
@@ -74,7 +110,13 @@
       "date": "2026-12-21",
       "status": "done",
       "evolved": true,
-      "note": "Brain designed by DNA evolution: ReLU, no MLP dropout, some RMSNorm"
+      "note": "Brain designed by DNA evolution: ReLU, no MLP dropout, some RMSNorm",
+      "history": [
+        [
+          5616,
+          1.159
+        ]
+      ]
     },
     {
       "id": "rifle",
@@ -86,7 +128,25 @@
       "steps": 4515,
       "date": "2026-12-21",
       "status": "done",
-      "note": "Night 2 done on the Surface (~15.8 s a step); more nights to come"
+      "note": "Night 2 done on the Surface (~15.8 s a step); more nights to come",
+      "history": [
+        [
+          2280,
+          1.767
+        ],
+        [
+          3250,
+          1.751
+        ],
+        [
+          4250,
+          1.5738
+        ],
+        [
+          4515,
+          1.5558
+        ]
+      ]
     }
   ],
   "dna": {

@@ -58,6 +58,9 @@ def main():
                 rec[key] = val
         if a.evolved:
             rec["evolved"] = True
+        if a.val is not None and a.steps is not None:  # keep the learning curve for the charts
+            hist = [h for h in rec.get("history", []) if h[0] != a.steps]
+            rec["history"] = sorted(hist + [[a.steps, a.val]])
         rec["date"] = today
         if rec.get("dataset") and rec["dataset"] not in data.setdefault("datasets", {}):
             data["datasets"][rec["dataset"]] = rec["dataset"].title()
