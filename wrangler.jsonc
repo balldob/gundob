@@ -1,7 +1,7 @@
 // Deploys this repo's static files (homepage, /gunner/, /growth/) as a Cloudflare Worker.
 {
   "name": "gundob",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-06-01",
   "assets": {
     "directory": ".",
     "html_handling": "auto-trailing-slash",
