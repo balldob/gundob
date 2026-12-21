@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gunner growth · gundob</title>
+<meta name="description" content="How Gunner, a tiny AI built from scratch and improved by its own evolution, has grown: model sizes, losses and evolution stats.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:hsl(256 32% 9%);--card:hsl(254 35% 15%);--muted:hsl(257 33% 16.5%);--line:hsl(257 27% 33%);
+  --text:hsl(0 0% 96%);--dim:hsl(256 26% 75%);--primary:hsl(41 100% 50%);--accent:hsl(149 77% 56%);--on:hsl(0 0% 15%);
+  --still:#8a7bb8;--pixel:"Press Start 2P",system-ui,sans-serif;--body:"VT323",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:21px/1.35 var(--body);background:var(--bg);color:var(--text)}
+a{color:var(--primary);text-decoration:none}a:hover{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px}
+.logo{font:13px var(--pixel);color:var(--primary);display:flex;align-items:center;gap:10px}
+.logo i{width:13px;height:13px;background:var(--accent);box-shadow:4px 4px 0 var(--primary)}
+nav{display:flex;gap:18px;flex-wrap:wrap}nav a{color:var(--dim)}nav a:hover{color:var(--primary)}nav a.hot{color:var(--accent)}
+h1,h2,h3{font-family:var(--pixel);font-weight:400;line-height:1.45;margin:0}
+h1{font-size:clamp(18px,3vw,28px)}h1 span{color:var(--accent)}
+h2{font-size:clamp(13px,1.8vw,17px);color:var(--primary)}
+h3{font-size:10px;color:var(--dim);letter-spacing:.5px}
+p{margin:0}.dim{color:var(--dim)}
+header.hero{padding:44px 0 8px}
+header.hero p{margin-top:14px;max-width:62ch;color:var(--dim)}
+.live{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:19px;color:var(--dim)}
+.live i{width:10px;height:10px;background:var(--accent);animation:blink 1.6s steps(1,end) infinite}
+@keyframes blink{50%{opacity:.15}}
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+section>.wrap>p.dim{margin:10px 0 0;max-width:70ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:22px;margin-top:22px}
+/* stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:26px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:18px;box-shadow:4px 4px 0 var(--line)}
+.tile .big{font:clamp(18px,2.6vw,26px) var(--pixel);margin:14px 0 10px;color:var(--text)}
+.tile .big.g{color:var(--accent)}.tile .big.a{color:var(--primary)}
+.tile p{color:var(--dim);font-size:19px}
+/* bar rows */
+.rows{display:grid;grid-template-columns:minmax(120px,auto) 1fr minmax(64px,auto);gap:10px 14px;align-items:center}
+.rows .nm{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rows .val{font-size:20px;text-align:right;color:var(--text);white-space:nowrap}
+.track{position:relative;height:18px;cursor:default}
+.bar{position:absolute;left:0;top:0;bottom:0;background:var(--primary);border-radius:0 4px 4px 0;min-width:3px}
+.bar.ev{background:var(--accent)}
+.bar.tr{background:repeating-linear-gradient(135deg,var(--primary) 0 6px,hsl(41 100% 38%) 6px 10px)}
+.track:hover .bar{filter:brightness(1.15);outline:2px solid var(--text);outline-offset:1px}
+.tag{font:8px var(--pixel);padding:3px 5px;border-radius:3px;margin-left:6px;vertical-align:2px}
+.tag.ev{background:var(--accent);color:var(--on)}
+.tag.tr{background:var(--primary);color:var(--on)}
+.tag.site{border:1px solid var(--accent);color:var(--accent)}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:17px;margin-top:6px;grid-column:2}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;color:var(--dim);font-size:19px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:14px;height:14px;border-radius:2px;display:inline-block}
+.multi{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.multi .panel{margin:0}
+.multi h3{margin-bottom:16px}
+.multi .rows{grid-template-columns:auto 1fr auto}
+.multi .rows .nm,.multi .rows .val{font-size:19px}
+.gain{margin-top:14px;font-size:19px;color:var(--accent)}
+/* dna */
+.dna{display:grid;grid-template-columns:1.4fr .6fr;gap:16px;margin-top:22px}
+.dna .panel{margin:0}
+.stack{display:flex;height:26px;gap:2px;cursor:default}
+.stack div{height:100%;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--on)}
+.stack div:first-child{border-radius:4px 0 0 4px}.stack div:last-child{border-radius:0 4px 4px 0}
+.stack div:hover{outline:2px solid var(--text);outline-offset:1px}
+.s-l{background:var(--accent)}.s-s{background:var(--still)}.s-c{background:var(--primary)}
+.round{margin-bottom:18px}.round .lbl{display:flex;justify-content:space-between;color:var(--dim);font-size:19px;margin-bottom:6px}
+.caught{text-align:center;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.caught .big{font:clamp(22px,3vw,32px) var(--pixel);color:var(--accent)}
+.found{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.found span{border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:1px 12px;font-size:19px}
+/* table */
+details{margin-top:18px}summary{cursor:pointer;color:var(--primary);font:10px var(--pixel)}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:19px}
+th{font:8px var(--pixel);color:var(--dim);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px solid hsl(257 27% 22%)}td.n{text-align:right}th.n{text-align:right}
+.scroll{overflow-x:auto}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--bg);border:1px solid var(--primary);border-radius:.4rem;padding:8px 12px;font-size:19px;max-width:300px;opacity:0;transition:opacity .1s;box-shadow:4px 4px 0 var(--line)}
+#tip b{color:var(--primary);font-weight:400}
+footer{padding:30px 0;color:var(--dim);font-size:19px}
+#err{color:var(--primary);margin-top:10px}
+@media (max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.multi,.dna{grid-template-columns:1fr}}
+@media (max-width:520px){.tiles{grid-template-columns:1fr}.top nav a:not(.hot){display:none}
+  .rows{grid-template-columns:96px 1fr auto}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="logo" href="/"><i></i>GUNDOB</a>
+  <nav><a href="/#hacks">Hacks</a><a href="/#vault">The Vault</a><a href="/gunner/">Gunner Chat</a><a class="hot" href="/growth/">Growth</a></nav>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <h1>Gunner <span>Growth</span></h1>
+  <p>Gunner is a tiny AI built from scratch, one character at a time. Every model it has grown into, and every round of its code evolving itself, is logged here.</p>
+  <div class="live"><i></i><span id="upd">Loading the log…</span></div>
+  <div id="err"></div>
+  <div class="tiles" id="tiles"></div>
+</div></header>
+
+<section><div class="wrap">
+  <h2>Size ladder</h2>
+  <p class="dim">Parameters per model, oldest first. The scale is logarithmic, so each step right is ten times bigger.</p>
+  <div class="panel"><div class="rows" id="sizes"></div>
+    <div class="legend"><span><i style="background:var(--primary)"></i>Hand-designed</span><span><i style="background:var(--accent)"></i>Designed by evolution</span><span><i class="bar tr" style="position:static"></i>Still training</span></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Validation loss</h2>
+  <p class="dim">Lower is better. Each model was tested on its own dataset, so only compare bars inside the same box.</p>
+  <div class="multi" id="losses"></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>DNA evolution</h2>
+  <p class="dim">Gunner's brain code mutates at random. Each child is trained and tested; most die, a few survive, and any that try to cheat by peeking at the future get caught.</p>
+  <div class="dna">
+    <div class="panel"><div id="rounds"></div>
+      <div class="legend"><span><i class="s-l"></i>Lived</span><span><i class="s-s"></i>Stillborn (broken code)</span><span><i class="s-c"></i>Cheaters (caught)</span></div>
+      <div class="found" id="found"></div>
+    </div>
+    <div class="panel caught"><h3>CHEATERS CAUGHT</h3><div class="big" id="caught">–</div><p class="dim" id="caughtp"></p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>The full log</h2>
+  <details><summary>Show table</summary><div class="scroll"><table id="tbl"></table></div></details>
+</div></section>
+
+<footer><div class="wrap">Only a frozen copy of Gunner runs on this site. Its evolution happens offline on a home computer. <a href="/gunner/">Talk to Gunner &rarr;</a></div></footer>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtP = m => m == null ? "–" : m >= 1 ? m.toFixed(m < 10 ? 1 : 0) + "M" : Math.round(m * 1000) + "K";
+const fmtN = n => n == null ? "–" : n.toLocaleString("en");
+const tip = $("tip");
+document.addEventListener("pointermove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.innerHTML = t.dataset.tip;
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  const y = e.clientY + 18 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 12 : e.clientY + 18;
+  tip.style.left = x + "px"; tip.style.top = y + "px"; tip.style.opacity = 1;
+});
+
+function tags(m, site) {
+  let s = "";
+  if (m.evolved) s += '<span class="tag ev">EVO</span>';
+  if (m.status === "training") s += '<span class="tag tr">LIVE</span>';
+  if (m.id === site) s += '<span class="tag site">ON SITE</span>';
+  return s;
+}
+function tipFor(m, ds) {
+  return `<b>${esc(m.name)}</b><br>${fmtP(m.params_m)} params · ${esc(ds[m.dataset] || m.dataset)}<br>val loss ${m.val_loss ?? "–"}${m.steps ? " · " + fmtN(m.steps) + " steps" : ""}<br>${esc(m.note || "")}`;
+}
+function barCls(m) { return m.status === "training" ? "bar tr" : m.evolved ? "bar ev" : "bar"; }
+
+function render(d) {
+  const ms = d.models || [], ds = d.datasets || {}, site = d.on_site;
+  $("upd").textContent = `Log updated ${d.updated} · ${ms.length} models · checks for news every 5 minutes`;
+
+  // tiles
+  const sized = ms.filter(m => m.params_m);
+  const biggest = sized.reduce((a, b) => b.params_m > a.params_m ? b : a, sized[0]);
+  const first = sized[0];
+  const ev = ms.find(m => m.id === site), base = ms.find(m => m.dataset === ev?.dataset && !m.evolved && m.tier === ev?.tier);
+  const gain = ev && base ? ((base.val_loss - ev.val_loss) / base.val_loss * 100) : null;
+  const R = d.dna?.rounds || [], sum = k => R.reduce((a, r) => a + (r[k] || 0), 0);
+  const tiles = [
+    ["BIGGEST BRAIN", fmtP(biggest?.params_m), "a", `${esc(biggest?.name)}, ${Math.round(biggest.params_m / first.params_m)}× the first ${esc(first.name)}`],
+    ["ON THIS SITE", ev ? ev.val_loss.toFixed(3) : "–", "g", ev ? `${esc(ev.name)}'s val loss on ${esc(ds[ev.dataset] || ev.dataset)}` : ""],
+    ["EVOLUTION GAIN", gain != null ? "−" + gain.toFixed(1) + "%" : "–", "g", base ? `Loss vs the hand-designed ${esc(base.name)}, same data` : ""],
+    ["CHILDREN BORN", fmtN(sum("children")), "", `${fmtN(sum("lived"))} lived (${Math.round(sum("lived") / sum("children") * 100)}%) over ${R.length} rounds`],
+  ];
+  $("tiles").innerHTML = tiles.map(([h, v, c, p]) => `<div class="tile"><h3>${h}</h3><div class="big ${c}">${v}</div><p>${p}</p></div>`).join("");
+
+  // size ladder (log scale from 0.1M to next power of 10 above biggest)
+  const lo = Math.log10(0.1), hi = Math.ceil(Math.log10(biggest.params_m * 1.01));
+  const pct = m => (Math.log10(m) - lo) / (hi - lo) * 100;
+  let h = "";
+  for (const m of ms) {
+    const w = m.params_m ? pct(m.params_m) : 0;
+    h += `<div class="nm">${esc(m.name)}${tags(m, site)}</div><div class="track" data-tip="${esc(tipFor(m, ds))}">${m.params_m ? `<div class="${barCls(m)}" style="width:${w}%"></div>` : ""}</div><div class="val">${fmtP(m.params_m)}</div>`;
+  }
+  const ticks = []; for (let p = lo; p <= hi; p++) ticks.push(fmtP(10 ** p));
+  h += `<div></div><div class="axis">${ticks.map(t => `<span>${t}</span>`).join("")}</div><div></div>`;
+  $("sizes").innerHTML = h;
+
+  // loss small multiples, shared scale 0..max
+  const maxL = Math.ceil(Math.max(...ms.map(m => m.val_loss || 0)) * 2) / 2;
+  const groups = [...new Set(ms.map(m => m.dataset))];
+  $("losses").innerHTML = groups.map(g => {
+    const gm = ms.filter(m => m.dataset === g && m.val_loss != null);
+    const best = Math.min(...gm.map(m => m.val_loss));
+    const rows = gm.map(m => `<div class="nm">${esc(m.name)}</div><div class="track" data-tip="${esc(tipFor(m, ds))}"><div class="${barCls(m)}" style="width:${m.val_loss / maxL * 100}%"></div></div><div class="val">${m.val_loss === best ? "★ " : ""}${m.val_loss.toFixed(3)}</div>`).join("");
+    const evo = gm.find(m => m.evolved), hand = gm.find(m => !m.evolved && evo && m.tier === evo.tier && m.status !== "training");
+    const note = evo && hand && evo.val_loss < hand.val_loss ? `<div class="gain">Evolution beat hand design by ${((hand.val_loss - evo.val_loss) / hand.val_loss * 100).toFixed(1)}%</div>` : "";
+    return `<div class="panel"><h3>${esc((ds[g] || g).toUpperCase())}</h3><div class="rows">${rows}<div></div><div class="axis"><span>0</span><span>${maxL / 2}</span><span>${maxL}</span></div><div></div></div>${note}</div>`;
+  }).join("");
+
+  // dna
+  $("rounds").innerHTML = R.map(r => {
+    const seg = (k, cls, lbl) => r[k] ? `<div class="${cls}" style="flex:${r[k]}" data-tip="<b>${esc(r.name)}</b><br>${lbl}: ${r[k]} of ${r.children}">${r[k]}</div>` : "";
+    return `<div class="round"><div class="lbl"><span>${esc(r.name)}</span><span>${r.children} children</span></div><div class="stack">${seg("lived", "s-l", "Lived")}${seg("stillborn", "s-s", "Stillborn")}${seg("cheaters", "s-c", "Cheaters")}</div></div>`;
+  }).join("");
+  $("found").innerHTML = (d.dna?.discoveries || []).map(x => `<span>${esc(x)}</span>`).join("");
+  $("caught").textContent = `${sum("caught")}/${sum("cheaters")}`;
+  $("caughtp").textContent = sum("caught") === sum("cheaters") ? "Every cheater was caught by the honesty test." : "Some cheaters slipped through.";
+
+  // table
+  $("tbl").innerHTML = `<tr><th>Model</th><th>Date</th><th class="n">Params</th><th>Dataset</th><th class="n">Steps</th><th class="n">Val loss</th><th>Status</th></tr>` +
+    ms.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.date)}</td><td class="n">${fmtP(m.params_m)}</td><td>${esc(ds[m.dataset] || m.dataset)}</td><td class="n">${fmtN(m.steps)}</td><td class="n">${m.val_loss ?? "–"}</td><td>${esc(m.status)}${m.evolved ? ", evolved" : ""}</td></tr>`).join("");
+}
+
+let last = "";
+async function load() {
+  try {
+    const r = await fetch("growth.json", {cache: "no-store"});
+    const txt = await r.text();
+    if (txt !== last) { last = txt; render(JSON.parse(txt)); }
+    $("err").textContent = "";
+  } catch (e) { $("err").textContent = "Couldn't load growth.json: " + e.message; }
+}
+load(); setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>
