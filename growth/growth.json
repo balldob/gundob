@@ -2,20 +2,117 @@
   "updated": "2026-12-21",
   "on_site": "bullet-evolved",
   "models": [
-    {"id": "pellet", "name": "Pellet", "tier": "pellet", "params_m": 0.82, "dataset": "shakespeare", "val_loss": 1.64, "steps": 2000, "date": "2026-12-20", "status": "done", "note": "First from-scratch run on CPU"},
-    {"id": "evolved-v1", "name": "Evolved v1", "tier": "pellet", "params_m": null, "dataset": "shakespeare", "val_loss": 1.787, "steps": null, "date": "2026-12-20", "status": "done", "evolved": true, "note": "Genome evolution, 6 gens, 40 s exams (2.33 to 1.787)"},
-    {"id": "stem-pellet", "name": "STEM Pellet", "tier": "pellet", "params_m": 0.82, "dataset": "stem", "val_loss": 1.41, "steps": 4000, "date": "2026-12-20", "status": "done", "note": "8 science books"},
-    {"id": "stem-grown", "name": "STEM Grown", "tier": "pistol", "params_m": 24.3, "dataset": "stem", "val_loss": 1.47, "steps": 951, "date": "2026-12-20", "status": "done", "note": "Grown to 24M; undertrained after 1.8 h"},
-    {"id": "bullet", "name": "Bullet", "tier": "bullet", "params_m": 5.6, "dataset": "everything", "val_loss": 1.264, "steps": 4033, "date": "2026-12-20", "status": "done", "note": "4 h on the Dell, all datasets"},
-    {"id": "bullet-evolved", "name": "Evolved Bullet", "tier": "bullet", "params_m": 5.6, "dataset": "everything", "val_loss": 1.159, "steps": 5616, "date": "2026-12-21", "status": "done", "evolved": true, "note": "Brain designed by DNA evolution: ReLU, no MLP dropout, some RMSNorm"},
-    {"id": "rifle", "name": "Rifle", "tier": "rifle", "params_m": 85.3, "dataset": "everything", "val_loss": 1.751, "steps": 3250, "date": "2026-12-21", "status": "training", "note": "Training nightly on the Surface, ~15 s a step"}
+    {
+      "id": "pellet",
+      "name": "Pellet",
+      "tier": "pellet",
+      "params_m": 0.82,
+      "dataset": "shakespeare",
+      "val_loss": 1.64,
+      "steps": 2000,
+      "date": "2026-12-20",
+      "status": "done",
+      "note": "First from-scratch run on CPU"
+    },
+    {
+      "id": "evolved-v1",
+      "name": "Evolved v1",
+      "tier": "pellet",
+      "params_m": null,
+      "dataset": "shakespeare",
+      "val_loss": 1.787,
+      "steps": null,
+      "date": "2026-12-20",
+      "status": "done",
+      "evolved": true,
+      "note": "Genome evolution, 6 gens, 40 s exams (2.33 to 1.787)"
+    },
+    {
+      "id": "stem-pellet",
+      "name": "STEM Pellet",
+      "tier": "pellet",
+      "params_m": 0.82,
+      "dataset": "stem",
+      "val_loss": 1.41,
+      "steps": 4000,
+      "date": "2026-12-20",
+      "status": "done",
+      "note": "8 science books"
+    },
+    {
+      "id": "stem-grown",
+      "name": "STEM Grown",
+      "tier": "pistol",
+      "params_m": 24.3,
+      "dataset": "stem",
+      "val_loss": 1.47,
+      "steps": 951,
+      "date": "2026-12-20",
+      "status": "done",
+      "note": "Grown to 24M; undertrained after 1.8 h"
+    },
+    {
+      "id": "bullet",
+      "name": "Bullet",
+      "tier": "bullet",
+      "params_m": 5.6,
+      "dataset": "everything",
+      "val_loss": 1.264,
+      "steps": 4033,
+      "date": "2026-12-20",
+      "status": "done",
+      "note": "4 h on the Dell, all datasets"
+    },
+    {
+      "id": "bullet-evolved",
+      "name": "Evolved Bullet",
+      "tier": "bullet",
+      "params_m": 5.6,
+      "dataset": "everything",
+      "val_loss": 1.159,
+      "steps": 5616,
+      "date": "2026-12-21",
+      "status": "done",
+      "evolved": true,
+      "note": "Brain designed by DNA evolution: ReLU, no MLP dropout, some RMSNorm"
+    },
+    {
+      "id": "rifle",
+      "name": "Rifle",
+      "tier": "rifle",
+      "params_m": 85.3,
+      "dataset": "everything",
+      "val_loss": 1.5738,
+      "steps": 4250,
+      "date": "2026-12-21",
+      "status": "training",
+      "note": "Training nightly on the Surface, ~15 s a step"
+    }
   ],
   "dna": {
     "rounds": [
-      {"name": "Round 1", "children": 96, "lived": 52, "stillborn": 36, "cheaters": 8, "caught": 8},
-      {"name": "Round 2", "children": 96, "lived": 38, "stillborn": 46, "cheaters": 12, "caught": 12}
+      {
+        "name": "Round 1",
+        "children": 96,
+        "lived": 52,
+        "stillborn": 36,
+        "cheaters": 8,
+        "caught": 8
+      },
+      {
+        "name": "Round 2",
+        "children": 96,
+        "lived": 38,
+        "stillborn": 46,
+        "cheaters": 12,
+        "caught": 12
+      }
     ],
-    "discoveries": ["GELU \u2192 ReLU", "LayerNorm \u2192 RMSNorm", "MLP dropout deleted"]
+    "discoveries": [
+      "GELU → ReLU",
+      "LayerNorm → RMSNorm",
+      "MLP dropout deleted"
+    ]
   },
   "datasets": {
     "shakespeare": "Tiny Shakespeare",
